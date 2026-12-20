@@ -6,6 +6,7 @@ from datetime import datetime,timedelta,time
 from engine import *
 from storage import register,login,load,save
 from services import ai_tasks, route_minutes
+from r_charts import draw_mode_charts
 st.set_page_config(page_title='LifeOpt',layout='wide'); st.title('LifeOpt 智慧生活排程')
 if 'user' not in st.session_state:
     email=st.text_input('電子郵件', key='login_email')
