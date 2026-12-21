@@ -1,4 +1,4 @@
-智排｜FlowTime
+智排｜FlexiPlan
 
 Intelligent Life Scheduling and Optimization System
 
