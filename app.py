@@ -7,7 +7,87 @@ from engine import *
 from storage import register,login,load,save
 from services import ai_tasks, route_minutes
 from r_charts import draw_mode_charts
-st.set_page_config(page_title='LifeOpt',layout='wide'); st.title('智排｜FlexiPlan')
+
+st.set_page_config(
+    page_title="LifeOpt",
+    layout="wide"
+)
+
+# 網站主題配色
+st.markdown("""
+<style>
+
+/* 整體背景 */
+.stApp {
+    background-color: #F3F6F9;
+    color: #34465A;
+}
+
+/* 主內容區 */
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+/* 主標題 */
+h1, h2, h3 {
+    color: #52677D !important;
+    font-weight: 700;
+}
+
+/* 側邊欄 */
+[data-testid="stSidebar"] {
+    background-color: #DCE4EC;
+}
+
+/* 一般按鈕 */
+.stButton > button {
+    background-color: #52677D;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.5rem 1.2rem;
+    font-weight: 600;
+}
+
+/* 按鈕滑鼠移入 */
+.stButton > button:hover {
+    background-color: #3E5369;
+    color: white;
+    border: none;
+}
+
+/* 輸入框 */
+.stTextInput input,
+.stNumberInput input,
+.stTextArea textarea {
+    background-color: white;
+    border-radius: 8px;
+}
+
+/* 選單 */
+.stSelectbox div[data-baseweb="select"] {
+    background-color: white;
+}
+
+/* 卡片與容器 */
+[data-testid="stMetric"] {
+    background-color: white;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #DCE4EC;
+}
+
+/* 分隔線 */
+hr {
+    border-color: #DCE4EC;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+st.title("智排｜FlexiPlan")
+
 if 'user' not in st.session_state:
     email=st.text_input('電子郵件', key='login_email')
     pw=st.text_input('密碼（至少10字元）',type='password',key='login_password')
