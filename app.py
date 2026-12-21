@@ -7,7 +7,7 @@ from engine import *
 from storage import register,login,load,save
 from services import ai_tasks, route_minutes
 from r_charts import draw_mode_charts
-st.set_page_config(page_title='LifeOpt',layout='wide'); st.title('LifeOpt 智慧生活排程')
+st.set_page_config(page_title='LifeOpt',layout='wide'); st.title('智排｜FlexiPlan')
 if 'user' not in st.session_state:
     email=st.text_input('電子郵件', key='login_email')
     pw=st.text_input('密碼（至少10字元）',type='password',key='login_password')
