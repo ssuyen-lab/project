@@ -386,8 +386,13 @@ def convert_ai_window(task, start_date, days):
     )
 
     first_time = task.get("earliest_time")
+last_time = task.get("deadline_time")
 
-    last_time = task.get("deadline_time")
+if first_time is not None and not isinstance(first_time, str):
+    raise ValueError("最早開始時間格式錯誤")
+
+if last_time is not None and not isinstance(last_time, str):
+    raise ValueError("最晚完成時間格式錯誤")
 
     # 完全未指定日期及時間：
     # 使用完整排程範圍
@@ -410,10 +415,22 @@ def convert_ai_window(task, start_date, days):
     # 若只有時間而沒有日期，
     # 預設使用排程起始日。
 
-    if first_date is None and last_date is None:
+if first_date is None and last_date is None:
 
-        first_date = start_date
-        last_date = start_date
+    first_date = start_date
+    last_date = start_date
+
+    # 如果結束時間早於或等於開始時間，
+    # 視為跨午夜，結束日期改為隔天
+    if (
+        first_time is not None
+        and last_time is not None
+    ):
+        start_minutes = parse_ai_time(first_time)
+        end_minutes = parse_ai_time(last_time)
+
+        if end_minutes <= start_minutes:
+            last_date = start_date + timedelta(days=1)
 
     elif first_date is None:
 
@@ -709,10 +726,7 @@ deadline_time：
         )
 
     if not result:
-
-        raise ValueError(
-            "沒有辨識出任何有效任務"
-        )
+    return []
 
     if len(result) > 20:
 
@@ -838,7 +852,66 @@ split：是否允許分段，布林值
 
 def route_minutes(key, origin, destination, mode):
 
-    response = requests.post(
+    key = (key or "").strip()
+    origin = (origin or "").strip()
+    destination = (destination or "").strip()
+    mode = (mode or "").strip().upper()
+
+    if not key:
+        raise ValueError("請輸入 Google Routes API Key")
+
+    if not origin or not destination:
+        raise ValueError("請輸入出發地及目的地")
+
+    allowed_modes = [
+        "DRIVE",
+        "WALK",
+        "BICYCLE",
+        "TRANSIT",
+        "TWO_WHEELER"
+    ]
+
+    if mode not in allowed_modes:
+        raise ValueError("交通方式不正確")
+
+    try:
+        response = requests.post(
+            "https://routes.googleapis.com/directions/v2:computeRoutes",
+            headers={
+                "X-Goog-Api-Key": key,
+                "X-Goog-FieldMask": "routes.duration"
+            },
+            json={
+                "origin": {
+                    "address": origin
+                },
+                "destination": {
+                    "address": destination
+                },
+                "travelMode": mode
+            },
+            timeout=20
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+    except requests.exceptions.Timeout:
+        raise RuntimeError("Google Routes API 回應逾時")
+
+    except requests.exceptions.RequestException:
+        raise RuntimeError("Google Routes API 連線或請求失敗")
+
+    if not data.get("routes"):
+        raise ValueError("找不到可用的交通路線")
+
+    duration = data["routes"][0].get("duration")
+
+    if not duration or not duration.endswith("s"):
+        raise ValueError("交通時間回傳格式錯誤")
+
+    return math.ceil(float(duration[:-1]) / 60)
         "https://routes.googleapis.com/directions/v2:computeRoutes",
 
         headers={
