@@ -51,35 +51,10 @@ def solve(
     max_time=30
 ):
 
-if weights is None:
-    weights = WEIGHTS.copy()
+    if weights is None:
+        weights = WEIGHTS.copy()
 
-# 檢查排程天數
-if not isinstance(days, int) or days <= 0:
-    raise ValueError("排程天數必須是正整數")
-
-# 檢查任務資料
-required_fields = ["name", "category", "duration", "priority"]
-
-for i, task in enumerate(tasks):
-
-    for field in required_fields:
-        if field not in task:
-            raise ValueError(
-                f"第 {i + 1} 個任務缺少欄位：{field}"
-            )
-
-    if task["duration"] <= 0:
-        raise ValueError(
-            f"任務「{task['name']}」的時間必須大於零"
-        )
-
-    if task["priority"] < 0:
-        raise ValueError(
-            f"任務「{task['name']}」的優先權不能小於零"
-        )
-
-H = 96 * days
+    H = 96 * days
 
     m = cp_model.CpModel()
 
@@ -162,7 +137,7 @@ H = 96 * days
 
             slots = set(range(a, b))
 
-            if a < 0 or b > H or blocked & slots:
+            if a < 0 or blocked & slots:
                 return {
                     "status": "交通時間衝突",
                     "rows": [],
@@ -280,17 +255,13 @@ H = 96 * days
         # 6. 任務開始變數及分段限制
         # ======================================
 
-for t in range(H):
+        for t in range(H):
 
-    current = x[i, t]
+            current = x[i, t]
 
-    # 禁止同一任務跨午夜連續
-    if t % 96 == 0 and t > 0:
-        m.Add(x[i, t - 1] + x[i, t] <= 1)
-
-    if isinstance(current, int):
-        z[i, t] = 0
-        continue
+            if isinstance(current, int):
+                z[i, t] = 0
+                continue
 
             z[i, t] = m.NewBoolVar(
                 f"z_{i}_{t}"
