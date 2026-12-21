@@ -1,4 +1,4 @@
-LifeOpt｜智慧生活排程最佳化系統
+智排｜FlowTime
 
 Intelligent Life Scheduling and Optimization System
 
