@@ -1,63 +1,170 @@
-"""LifeOpt cloud persistence: one authenticated client per Streamlit session."""
-from datetime import datetime, timezone
+
+import sqlite3
+import hashlib
+import secrets
+import re
 import json
-import streamlit as st
-from supabase import create_client
+from pathlib import Path
+
+# 資料庫會建立在 storage.py 同一個資料夾
+DB_PATH = Path(__file__).resolve().parent / "lifeopt.db"
 
 
-def _new_client():
-    return create_client()
+def get_connection():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL,
+                salt TEXT NOT NULL
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS user_data (
+                user_id INTEGER PRIMARY KEY,
+                data TEXT NOT NULL DEFAULT '{}',
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+
+
+def validate_email(email):
+    email = email.strip()
+
+    pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+    if not re.match(pattern, email):
+        raise ValueError("電子郵件格式不正確")
+
+    return email.lower()
+
+
+def hash_password(password, salt):
+    return hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        bytes.fromhex(salt),
+        310000
+    ).hex()
 
 
 def register(email, password):
-    if not email.strip() or len(password) < 10:
-        raise ValueError('Invalid email or password length')
-    # Separate temporary client: sign-up must not replace a logged-in session.
-    client = _new_client()
-    client.auth.sign_up({'email': email.strip(), 'password': password})
+    init_db()
+
+    email = validate_email(email)
+
+    if len(password) < 10:
+        raise ValueError("密碼至少需要10個字元")
+
+    salt = secrets.token_hex(16)
+    password_hash = hash_password(password, salt)
+
+    try:
+        with get_connection() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO users (email, password_hash, salt)
+                VALUES (?, ?, ?)
+                """,
+                (email, password_hash, salt)
+            )
+
+            user_id = cursor.lastrowid
+
+            conn.execute(
+                """
+                INSERT INTO user_data (user_id, data)
+                VALUES (?, ?)
+                """,
+                (user_id, "{}")
+            )
+
+        return user_id
+
+    except sqlite3.IntegrityError:
+        raise ValueError("這個電子郵件已經註冊過了")
 
 
 def login(email, password):
-    client = _new_client()
-    response = client.auth.sign_in_with_password({
-        'email': email.strip(), 'password': password
-    })
-    if not response.user or not response.session:
-        raise ValueError('Authentication failed')
-    st.session_state['_supabase_client'] = client
-    return str(response.user.id)
+    init_db()
 
+    email = validate_email(email)
 
-def _authenticated_client(user_id):
-    client = st.session_state.get('_supabase_client')
-    if client is None:
-        raise RuntimeError('Please sign in again')
-    session = client.auth.get_session()
-    if session is None or str(session.user.id) != str(user_id):
-        raise RuntimeError('Invalid session')
-    return client
+    with get_connection() as conn:
+        user = conn.execute(
+            """
+            SELECT id, password_hash, salt
+            FROM users
+            WHERE email = ?
+            """,
+            (email,)
+        ).fetchone()
+
+    if user is None:
+        raise ValueError("帳號或密碼錯誤")
+
+    entered_hash = hash_password(password, user["salt"])
+
+    if not secrets.compare_digest(
+        entered_hash,
+        user["password_hash"]
+    ):
+        raise ValueError("帳號或密碼錯誤")
+
+    return user["id"]
 
 
 def load(user_id):
-    client = _authenticated_client(user_id)
-    response = (client.table('lifeopt_data').select('data')
-                .eq('user_id', user_id).limit(1).execute())
-    return response.data[0]['data'] if response.data else {}
+    init_db()
+
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT data
+            FROM user_data
+            WHERE user_id = ?
+            """,
+            (user_id,)
+        ).fetchone()
+
+    if row is None:
+        return {}
+
+    return json.loads(row["data"])
 
 
 def save(user_id, data):
-    client = _authenticated_client(user_id)
-    # Reject non-JSON values rather than silently corrupting stored data.
-    payload = json.loads(json.dumps(data, ensure_ascii=False, allow_nan=False))
-    client.table('lifeopt_data').upsert({
-        'user_id': user_id,
-        'data': payload,
-        'updated_at': datetime.now(timezone.utc).isoformat()
-    }, on_conflict='user_id').execute()
+    init_db()
+
+    serialized = json.dumps(
+        data,
+        ensure_ascii=False
+    )
+
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO user_data (user_id, data)
+            VALUES (?, ?)
+            ON CONFLICT(user_id)
+            DO UPDATE SET data = excluded.data
+            """,
+            (user_id, serialized)
+        )
 
 
 def logout():
-    client = st.session_state.pop('_supabase_client', None)
-    if client is not None:
-        client.auth.sign_out()
-        
+    # 登出狀態由 Streamlit session_state 管理
+    return None
+
+
+# 啟動時建立資料庫
+init_db()
