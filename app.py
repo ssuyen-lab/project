@@ -16,7 +16,7 @@ if 'user' not in st.session_state:
         try:
             user_id=login(email,pw)
         except Exception:
-            st.error('登入失敗：請確認電子郵件已驗證、密碼正確及連線正常。')
+            st.error('登入失敗：請確認電子郵件及密碼是否正確。')')
         else:
             st.session_state.user=user_id
             st.rerun()
@@ -25,8 +25,8 @@ if 'user' not in st.session_state:
             register(email,pw)
         except Exception:
             st.error('註冊失敗：請確認電子郵件格式、密碼至少10字元及服務額度。')
-        else:
-            st.info('若註冊成功，請依電子郵件驗證指示完成驗證，再登入。若已註冊，請直接登入。')
+        else
+            st.success('註冊成功！現在可以使用電子郵件及密碼登入。')
     st.stop()
 user=st.session_state.user
 if st.sidebar.button('登出'):
@@ -40,7 +40,7 @@ if 'data' not in st.session_state:
     try:
         st.session_state.data=load(user)
     except Exception:
-        st.error('無法讀取雲端資料，請重新登入或檢查資料庫設定。')
+        st.error('無法讀取本機資料庫，請檢查 storage.py 和資料庫設定。')
         st.stop()
 d=st.session_state.data
 for k,v in {'defaults':DEFAULTS.copy(),'tasks':[],'fixed':[],'periods':[],'categories':CATEGORIES.copy(),'result':None,'wake':32,'sleep':0,'free':60,'mode':'平衡'}.items(): d.setdefault(k,v)
