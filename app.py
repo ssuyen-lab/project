@@ -3,7 +3,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from datetime import datetime,timedelta,time
-from engine import *
+from engine import DEFAULTS, CATEGORIES, ...）
 from storage import register,login,load,save
 from services import ai_tasks, route_minutes
 from r_charts import draw_mode_charts
@@ -88,23 +88,26 @@ hr {
 
 st.title("智排｜FlexiPlan")
 
-if 'user' not in st.session_state:
-    email=st.text_input('電子郵件', key='login_email')
-    pw=st.text_input('密碼（至少10字元）',type='password',key='login_password')
-    a,b=st.columns(2)
-    if a.button('登入'):
+if "user" not in st.session_state:
+    email = st.text_input("電子郵件", key="login_email")
+    pw=st.text_input('密碼 (至少10字元)',type='password',key='login_password')    a, b = st.columns(2)
+    if a.button("登入"):
         try:
-            user_id=login(email,pw)
+            user_id = login(email, pw)
+            if user_id:
+                st.session_state["user"] = user_id
+                st.rerun()
+            else:
+                st.error("登入失敗：請確認電子郵件及密碼是否正確。")
         except Exception:
-            st.error('登入失敗：請確認電子郵件及密碼是否正確。')')
-        else:
-            st.session_state.user=user_id
-            st.rerun()
-    if b.button('註冊'):
+            st.error("登入失敗：請確認電子郵件及密碼是否正確。")
+
+    if b.button("註冊"):
         try:
-            register(email,pw)
+            register(email, pw)
+            st.success("註冊成功！現在可以使用電子郵件及密碼登入。")
         except Exception:
-            st.error('註冊失敗：請確認電子郵件格式、密碼至少10字元及服務額度。')
+            st.error("註冊失敗：請確認電子郵件格式、密碼至少10字元及服務額度。")
         else
             st.success('註冊成功！現在可以使用電子郵件及密碼登入。')
     st.stop()
