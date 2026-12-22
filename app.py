@@ -10,7 +10,7 @@ import mode_compare
 import gantt_chart
 
 st.set_page_config(
-    page_title="LifeOpt",
+    page_title="智排｜FlexiPlan",
     layout="wide"
 )
 
@@ -2548,7 +2548,7 @@ with tabs[4]:
 
         st.caption(
             "API Key 僅供本次工作階段使用，"
-            "不會儲存至 LifeOpt 資料庫。"
+            "不會儲存至 智排｜FlexiPlan 資料庫。"
         )
 
     # ==========================================
@@ -3963,7 +3963,7 @@ with tabs[5]:
 - 交通分鐘會向上取整至 15 分鐘的倍數。
 - 設定為 0 分鐘表示不需要交通時間。
 - API 估算結果須確認儲存後才會生效。
-- API Key 不會寫入 LifeOpt 資料庫。
+- API Key 不會寫入 智排｜FlexiPlan 資料庫。
 - 修改交通設定後，請重新執行最佳化。
 - 目前不支援自動 GPS 定位及返程規劃。
         """)
@@ -4575,7 +4575,7 @@ with tabs[7]:
     st.subheader("智慧排程最佳化")
 
     st.caption(
-        "LifeOpt v2.1｜CP-SAT 多目標最佳化模型"
+        "智排｜FlexiPlan v2.1｜CP-SAT 多目標最佳化模型"
     )
 
     # ==========================================
@@ -6152,7 +6152,7 @@ with tabs[8]:
         result_date = r.get("date")
 
         st.caption(
-            f"LifeOpt｜CP-SAT "
+            f"智排｜FlexiPlan｜CP-SAT "
             f"v{diag.get('version', '2.1')}"
         )
 
@@ -6715,7 +6715,7 @@ with tabs[8]:
                 ).encode("utf-8-sig"),
 
                 file_name=(
-                    f"LifeOpt_{result_date}_full.csv"
+                    f"FlexiPlan_{result_date}_full.csv"
                 ),
 
                 mime="text/csv",
@@ -6735,7 +6735,7 @@ with tabs[8]:
                 ).encode("utf-8-sig"),
 
                 file_name=(
-                    f"LifeOpt_{date_filter}.csv"
+                    f"FlexiPlan_{date_filter}.csv"
                 ),
 
                 mime="text/csv",
@@ -7986,6 +7986,16 @@ with tabs[8]:
 
             st.info(
                 "目前沒有可供顯示的可行排程。"
+                "請回到「8 最佳化」檢查設定後重新求解。"
+            )
+
+            if diag:
+
+                with st.expander(
+                    "查看求解診斷資訊"
+                ):
+
+                    st.json(diag)
                 "請回到「8 最佳化」檢查設定後重新求解。"
             )
 
