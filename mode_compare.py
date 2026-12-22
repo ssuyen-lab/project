@@ -69,7 +69,7 @@ def rows_html(rows):
     return f"<div style='font-size:0.9rem; margin-bottom:12px;'>{lines}</div>"
 
 
-@st.cache_data(show_spinner="R 繪圖中...", max_entries=50)
+@st.cache_data(show_spinner="繪圖中...", max_entries=50)
 def r_images(data):
     return r_charts.draw_mode_charts(data)
 
@@ -202,7 +202,7 @@ def render(d, tasks, fixed, days, startdate, max_time, sig_data, persist):
         unsafe_allow_html=True)
 
     if images:
-        st.markdown("#### 統計指標比較（R / ggplot2）")
+        st.markdown("#### 統計指標比較")
         st.image(images["stats.png"], width="stretch")
         st.caption(
             "比例貼近度＝100－與目標比例的差距；"
