@@ -33,5 +33,5 @@ def show(view_df):
         return
     width = "stretch" if view_df["日期"].nunique() > 1 else 700
     st.image(image, width=width)
-    st.download_button("下載行事曆圖片", image, "LifeOpt_schedule.png",
+    st.download_button("下載行事曆圖片", image, "FlexiPlan_schedule.png",
                        "image/png", key="gantt_png")
