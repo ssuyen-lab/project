@@ -1,0 +1,44 @@
+"""分類流向圖：把分類使用情況交給 R 繪製。"""
+import json
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+import streamlit as st
+
+R_SCRIPT = Path(__file__).parent / "category_flow.R"
+TYPES = ("固定行程", "彈性任務", "生活活動")
+
+
+@st.cache_data(show_spinner="繪圖中...", max_entries=20)
+def draw_flow(flows):
+    with tempfile.TemporaryDirectory() as tmp:
+        data_path = os.path.join(tmp, "data.json")
+        with open(data_path, "w", encoding="utf-8") as f:
+            json.dump(flows, f, ensure_ascii=False)
+        proc = subprocess.run(
+            ["Rscript", str(R_SCRIPT), data_path, tmp],
+            capture_output=True, text=True, timeout=120, check=False,
+            env={**os.environ, "LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"})
+        if proc.returncode != 0:
+            raise RuntimeError(proc.stderr[-1500:] or "R 執行失敗")
+        return (Path(tmp) / "flow.png").read_bytes()
+
+
+def render(rows):
+    """rows：原本分類表格的資料。"""
+    flows = [{"type": t, "category": r["分類名稱"], "n": r[t]}
+             for r in rows for t in TYPES if r[t] > 0]
+    if not flows:
+        st.info("目前沒有任何行程或任務可以繪圖。")
+        return
+    try:
+        st.image(draw_flow(flows), width="stretch")
+    except Exception as e:
+        st.error(f"繪圖失敗：{e}")
+        return
+    st.caption("色帶越粗代表項目越多。")
+    empty = [r["分類名稱"] for r in rows if not any(r[t] for t in TYPES)]
+    if empty:
+        st.caption(f"目前沒有項目的分類：{'、'.join(empty)}")
