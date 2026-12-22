@@ -9,7 +9,7 @@ R_SCRIPT = Path(__file__).parent / "mode_chart.R"
 
 
 def draw_mode_charts(rows):
-    """把三種模式的結果交給 R 畫圖，回傳兩張 PNG 圖片的內容。"""
+    """把三種模式的資料交給 R 畫圖，回傳 {檔名: PNG 內容}。"""
 
     if not R_SCRIPT.is_file():
         raise FileNotFoundError(
@@ -58,18 +58,12 @@ def draw_mode_charts(rows):
                 proc.stderr[-1500:] or "R 執行失敗"
             )
 
-        images = []
+        images = {}
 
-        for name in ("minutes.png", "ratio.png"):
+        for image_path in Path(tmp).glob("*.png"):
+            images[image_path.name] = image_path.read_bytes()
 
-            image_path = os.path.join(tmp, name)
-
-            if not os.path.isfile(image_path):
-                raise RuntimeError(
-                    f"R 繪圖完成，但沒有產生 {name}"
-                )
-
-            with open(image_path, "rb") as f:
-                images.append(f.read())
+        if "stats.png" not in images:
+            raise RuntimeError("R 繪圖完成，但沒有產生圖片")
 
         return images
