@@ -1,4 +1,5 @@
 """分類流向圖：把分類使用情況交給 R 繪製。"""
+import base64
 import json
 import os
 import subprocess
@@ -23,7 +24,7 @@ def draw_flow(flows):
             env={**os.environ, "LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"})
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr[-1500:] or "R 執行失敗")
-        return (Path(tmp) / "flow.png").read_bytes()
+        return (Path(tmp) / "flow.svg").read_bytes()
 
 
 def summary(flows):
@@ -48,7 +49,12 @@ def render(rows):
         return
     st.markdown(summary(flows))
     try:
-        st.image(draw_flow(flows), width="stretch")
+        data = base64.b64encode(draw_flow(flows)).decode("ascii")
+        # 直接嵌入 SVG，避免 st.image 縮圖造成模糊
+        st.markdown(
+            f"<img src='data:image/svg+xml;base64,{data}' "
+            "style='width:100%; border-radius:12px;' alt='分類項目數量長條圖'>",
+            unsafe_allow_html=True)
     except Exception as e:
         st.error(f"繪圖失敗：{e}")
         return
