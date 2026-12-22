@@ -68,7 +68,7 @@ def render(rows):
     except Exception as e:
         st.error(f"繪圖失敗：{e}")
         return
-    st.caption("長條越長代表項目越多，括號內是項目類型。數字是項目數量，不是時數。")
+    st.caption("長條越長代表項目越多。數字是項目數量，不是時數。")
     empty = [r["分類名稱"] for r in rows if not any(r[t] for t in TYPES)]
     if empty:
         st.caption(f"目前沒有項目的分類：{'、'.join(empty)}")
