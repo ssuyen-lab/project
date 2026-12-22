@@ -3193,7 +3193,13 @@ with tabs[5]:
                     f"休閒興趣比例：{100-target}%"
                 )
 
-                st.progress(target / 100)
+                st.markdown(
+                    '<div style="height:8px; background:#E2DDD6; '
+                    'border-radius:4px; margin:4px 0 12px;">'
+                    f'<div style="width:{target}%; height:100%; '
+                    'background:#5B6874; border-radius:4px;"></div></div>',
+                    unsafe_allow_html=True
+                )
 
                 st.caption(
                     mode_descriptions[mode_name]
