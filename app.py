@@ -6867,6 +6867,3 @@ with tabs[7]:
                 ):
 
                     st.json(diag)
-                ):
-
-                    st.json(diag)
