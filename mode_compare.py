@@ -1,5 +1,6 @@
 """三種排程模式並排比較：24 小時時鐘圖、行程清單、統計指標。"""
 import hashlib
+import html
 import importlib
 import json
 import math
@@ -54,6 +55,18 @@ def stats(result, tasks):
 def timetable(rows, fixed):
     # solve() 回傳的 rows 已包含固定行程與交通時間，不需再加 fixed
     return sorted(rows, key=lambda r: r["start"])
+
+
+def rows_html(rows):
+    """精簡版行程清單：色塊、時間、名稱。"""
+    lines = "".join(
+        "<div style='display:flex; gap:8px; line-height:1.5; padding:3px 0;'>"
+        f"<span style='color:{COLORS.get(r['category'], '#A8A5A0')}'>■</span>"
+        "<span style='white-space:nowrap; font-variant-numeric:tabular-nums;'>"
+        f"{hhmm(r['start'])}–{hhmm(r['end'], True)}</span>"
+        f"<span>{html.escape(str(r['name']))}</span></div>"
+        for r in rows)
+    return f"<div style='font-size:0.9rem; margin-bottom:12px;'>{lines}</div>"
 
 
 @st.cache_data(show_spinner="R 繪圖中...", max_entries=50)
@@ -163,22 +176,26 @@ def render(d, tasks, fixed, days, startdate, max_time, sig_data, persist):
             st.caption(f"工作學習 {diag['work_minutes']} 分｜"
                        f"休閒興趣 {diag['leisure_minutes']} 分｜"
                        f"未排入 {len(result['missing'])} 項")
-            st.markdown("**工作／學習／休閒／興趣**" + ("（整週）" if days > 1 else ""))
-            focus = [r for r in result["rows"]
-                     if r["category"] in ("工作", "學習", "休閒", "興趣")]
-            for r in focus:
-                when = startdate + timedelta(days=r["start"] // 96)
-                st.markdown(
-                    f"<span style='color:{COLORS[r['category']]}'>■</span> "
-                    f"{when:%m/%d} {hhmm(r['start'])}–{hhmm(r['end'], True)} {r['name']}",
-                    unsafe_allow_html=True)
-            if not focus:
-                st.caption("沒有排入這四類任務")
-            st.markdown("**當天完整行程**")
-            for r in items:
-                if day * 96 <= r["start"] < (day + 1) * 96:
-                    st.markdown(f"`{hhmm(r['start'])}–{hhmm(r['end'], True)}` "
-                                f"{r['name']}")
+            st.markdown("**當日行程**")
+            today = [r for r in items
+                     if day * 96 <= r["start"] < (day + 1) * 96]
+            if today:
+                st.markdown(rows_html(today), unsafe_allow_html=True)
+            else:
+                st.caption("這一天沒有行程")
+
+            if days > 1:
+                with st.expander("查看整週重點行程"):
+                    by_day = {}
+                    for r in items:
+                        if r["category"] in ("工作", "學習", "休閒", "興趣"):
+                            by_day.setdefault(r["start"] // 96, []).append(r)
+                    for i, rows in by_day.items():
+                        when = startdate + timedelta(days=i)
+                        st.markdown(f"**{when:%m/%d}**")
+                        st.markdown(rows_html(rows), unsafe_allow_html=True)
+                    if not by_day:
+                        st.caption("沒有排入工作、學習、休閒或興趣")
 
     st.markdown("　".join(
         f"<span style='color:{COLORS[c]}'>■</span> {c}" for c in COLORS),
