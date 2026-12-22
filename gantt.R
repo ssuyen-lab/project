@@ -39,7 +39,7 @@ p <- ggplot(d) +
   geom_rect(aes(xmin = x - 0.45, xmax = x + 0.45, ymin = y1, ymax = y2,
                 fill = 任務類別), colour = "white", linewidth = 0.8) +
   geom_text(aes(x, (y1 + y2) / 2, label = label, colour = ink),
-            family = font, size = 3.4, lineheight = 0.95) +
+            family = font, size = 4.1, lineheight = 0.95) +
   scale_colour_identity() +
   scale_fill_manual(values = cols) +
   scale_x_continuous(breaks = seq_len(n), labels = day_labels, position = "top",
@@ -47,11 +47,11 @@ p <- ggplot(d) +
   scale_y_reverse(breaks = lo:hi, labels = sprintf("%02d:00", lo:hi),
                   expand = c(0, 0.1)) +
   labs(x = NULL, y = NULL, fill = NULL) +
-  theme_minimal(base_family = font, base_size = 13) +
+  theme_minimal(base_family = font, base_size = 15) +
   theme(panel.grid = element_blank(), legend.position = "bottom",
         axis.text.x = element_text(face = "bold", colour = "#45484D"),
         axis.text.y = element_text(colour = "#8A8680"))
 
 ggsave(file.path(out, "gantt.png"), p, width = if (n > 1) 12 else 6,
-       height = max(7, (hi - lo) * 0.65), dpi = 160, bg = "white",
+       height = max(7, (hi - lo) * 0.65), dpi = 240, bg = "white",
        device = grDevices::png, type = "cairo")
