@@ -1558,7 +1558,7 @@ with tabs[2]:
 
         })
 
-    st.subheader("目前分類")
+    st.subheader("你的行程由哪些事組成？")
 
     category_chart.render(category_rows)
 
