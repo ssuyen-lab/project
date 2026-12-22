@@ -5312,86 +5312,6 @@ with tabs[7]:
 
             )
 
-            st.subheader("排程成果摘要")
-
-            c1, c2, c3 = st.columns(3)
-
-            c1.metric(
-
-                "完成任務",
-
-                (
-                    f"{selected_count}/{total_count}"
-                    if diag else "—"
-                )
-
-            )
-
-            c2.metric(
-
-                "任務完成率",
-
-                (
-                    f"{completion_rate:.1f}%"
-                    if completion_rate is not None
-                    else "—"
-                )
-
-            )
-
-            c3.metric(
-
-                "必要任務完成率",
-
-                (
-                    f"{required_rate:.1f}%"
-                    if required_rate is not None
-                    else "—"
-                )
-
-            )
-
-            c1, c2, c3 = st.columns(3)
-
-            c1.metric(
-
-                "排程天數",
-
-                result_days
-
-            )
-
-            c2.metric(
-
-                "額外分段",
-
-                diag.get(
-                    "fragmentation_score", "—"
-                )
-
-            )
-
-            solve_time = diag.get(
-                "solve_time"
-            )
-
-            c3.metric(
-
-                "求解時間",
-
-                (
-                    f"{solve_time:.2f} 秒"
-                    if solve_time is not None
-                    else "—"
-                )
-
-            )
-
-            st.caption(
-                "任務完成率以彈性任務與每日生活活動"
-                "為計算範圍，不包含固定行程及交通。"
-            )
-
             # ==================================
             # 6. 建立完整排程資料
             # ==================================
@@ -6234,6 +6154,88 @@ with tabs[7]:
                 st.info(
                     "此結果沒有完整的未安排任務資訊。"
                 )
+
+            st.divider()
+
+            st.subheader("排程成果摘要")
+
+            c1, c2, c3 = st.columns(3)
+
+            c1.metric(
+
+                "完成任務",
+
+                (
+                    f"{selected_count}/{total_count}"
+                    if diag else "—"
+                )
+
+            )
+
+            c2.metric(
+
+                "任務完成率",
+
+                (
+                    f"{completion_rate:.1f}%"
+                    if completion_rate is not None
+                    else "—"
+                )
+
+            )
+
+            c3.metric(
+
+                "必要任務完成率",
+
+                (
+                    f"{required_rate:.1f}%"
+                    if required_rate is not None
+                    else "—"
+                )
+
+            )
+
+            c1, c2, c3 = st.columns(3)
+
+            c1.metric(
+
+                "排程天數",
+
+                result_days
+
+            )
+
+            c2.metric(
+
+                "額外分段",
+
+                diag.get(
+                    "fragmentation_score", "—"
+                )
+
+            )
+
+            solve_time = diag.get(
+                "solve_time"
+            )
+
+            c3.metric(
+
+                "求解時間",
+
+                (
+                    f"{solve_time:.2f} 秒"
+                    if solve_time is not None
+                    else "—"
+                )
+
+            )
+
+            st.caption(
+                "任務完成率以彈性任務與每日生活活動"
+                "為計算範圍，不包含固定行程及交通。"
+            )
 
 
         else:
