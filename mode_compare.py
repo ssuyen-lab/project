@@ -1,5 +1,6 @@
 """三種排程模式並排比較：24 小時時鐘圖、行程清單、統計指標。"""
 import hashlib
+import importlib
 import json
 import math
 from datetime import datetime, timedelta
@@ -8,7 +9,10 @@ import pandas as pd
 import streamlit as st
 
 from engine import MODES, solve
-from r_charts import draw_mode_charts
+import r_charts
+
+# 更新檔案後強制讀取新版，避免沿用記憶體裡的舊程式
+importlib.reload(r_charts)
 
 ICONS = {"工作": "💼", "平衡": "⚖️", "自由": "🌿"}
 COLORS = {"工作": "#D1A15C", "學習": "#4472C4", "生活": "#68B5D2",
@@ -57,7 +61,7 @@ def timetable(rows, fixed):
 
 @st.cache_data(show_spinner="R 繪圖中...", max_entries=50)
 def r_images(data):
-    return draw_mode_charts(data)
+    return r_charts.draw_mode_charts(data)
 
 
 def chart_data(ok, tasks, fixed, day):
@@ -162,6 +166,18 @@ def render(d, tasks, fixed, days, startdate, max_time, sig_data, persist):
             st.caption(f"工作學習 {diag['work_minutes']} 分｜"
                        f"休閒興趣 {diag['leisure_minutes']} 分｜"
                        f"未排入 {len(result['missing'])} 項")
+            st.markdown("**工作／學習／休閒／興趣**" + ("（整週）" if days > 1 else ""))
+            focus = [r for r in result["rows"]
+                     if r["category"] in ("工作", "學習", "休閒", "興趣")]
+            for r in focus:
+                when = startdate + timedelta(days=r["start"] // 96)
+                st.markdown(
+                    f"<span style='color:{COLORS[r['category']]}'>■</span> "
+                    f"{when:%m/%d} {hhmm(r['start'])}–{hhmm(r['end'])} {r['name']}",
+                    unsafe_allow_html=True)
+            if not focus:
+                st.caption("沒有排入這四類任務")
+            st.markdown("**當天完整行程**")
             for r in items:
                 if day * 96 <= r["start"] < (day + 1) * 96:
                     st.markdown(f"`{hhmm(r['start'])}–{hhmm(r['end'])}` "
