@@ -7996,13 +7996,3 @@ with tabs[8]:
                 ):
 
                     st.json(diag)
-                "請回到「8 最佳化」檢查設定後重新求解。"
-            )
-
-            if diag:
-
-                with st.expander(
-                    "查看求解診斷資訊"
-                ):
-
-                    st.json(diag)
