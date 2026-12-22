@@ -1,4 +1,5 @@
 """結果頁的行事曆圖：資料交給 gantt.R（ggplot2）繪製。"""
+import base64
 import json
 import os
 import subprocess
@@ -31,7 +32,12 @@ def show(view_df):
     except Exception as e:
         st.error(f"R 繪圖失敗：{e}")
         return
-    width = "stretch" if view_df["日期"].nunique() > 1 else 700
-    st.image(image, width=width)
+    # 直接嵌入原始 PNG，避免圖片被縮小或重新壓縮而變模糊
+    max_width = "100%" if view_df["日期"].nunique() > 1 else "700px"
+    encoded = base64.b64encode(image).decode()
+    st.markdown(
+        f'<img src="data:image/png;base64,{encoded}" alt="行事曆" '
+        f'style="width:100%;max-width:{max_width}">',
+        unsafe_allow_html=True)
     st.download_button("下載行事曆圖片", image, "FlexiPlan_schedule.png",
                        "image/png", key="gantt_png")
