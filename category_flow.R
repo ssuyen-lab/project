@@ -5,70 +5,29 @@ library(ggplot2)
 d    <- fromJSON(args[1])          # 欄位：type, category, n
 out  <- args[2]
 font <- "Noto Sans CJK TC"
-cols <- c("工作"="#957352", "學習"="#647A92", "生活"="#BCCBD1", "健康"="#C3CDB6",
-          "家務"="#D8CBBB", "休閒"="#A8767E", "興趣"="#627F6F", "交通"="#DDBFBA")
-extra <- setdiff(unique(d$category), names(cols))   # 自訂分類
-if (length(extra))
-  cols <- c(cols, setNames(rep_len(c("#A5867E", "#7E9397", "#B09A78", "#8C8AA0",
-                                     "#98A08A", "#B48E92"), length(extra)), extra))
-
 types  <- intersect(c("固定行程", "彈性任務", "生活活動"), d$type)
-totals <- tapply(d$n, d$category, sum)
-# 依主要來源類型分組（組內由多到少），減少色帶交叉
-main <- sapply(names(totals), function(k) {
-  v <- sapply(types, function(y) sum(d$n[d$category == k & d$type == y]))
-  which.max(v)
-})
-cats <- names(totals)[order(main, -totals)]
-total  <- sum(d$n)
-gap    <- total * 0.04
+totals <- sort(tapply(d$n, d$category, sum))       # 最多的排最上面
+d$category <- factor(d$category, levels = names(totals))
+d$type     <- factor(d$type, levels = types)
+sums <- data.frame(category = factor(names(totals), levels = names(totals)),
+                   n = as.numeric(totals))
+top <- max(sums$n)
 
-# 計算兩側節點的上下位置（整體垂直置中）
-nodes <- function(keys, field) {
-  n <- sapply(keys, function(k) sum(d$n[d[[field]] == k]))
-  h <- total + gap * (length(keys) - 1)
-  top <- h / 2 - c(0, head(cumsum(n + gap), -1))
-  data.frame(key = keys, n = n, ymax = top, ymin = top - n)
-}
-left  <- nodes(types, "type")
-right <- nodes(cats, "category")
+p <- ggplot(d, aes(n, category)) +
+  geom_col(aes(fill = type), width = 0.68, colour = "white", linewidth = 0.8,
+           position = position_stack(reverse = TRUE)) +
+  geom_text(data = sums, aes(label = paste0(n, " 項")), hjust = -0.2,
+            family = font, size = 5.6, fontface = "bold", colour = "#33363A") +
+  scale_fill_manual(values = c("固定行程"="#647A92", "彈性任務"="#A8767E",
+                               "生活活動"="#627F6F")) +
+  scale_x_continuous(limits = c(0, top * 1.18), expand = c(0, 0)) +
+  labs(x = NULL, y = NULL, fill = NULL) +
+  theme_minimal(base_family = font, base_size = 16) +
+  theme(panel.grid = element_blank(), axis.text.x = element_blank(),
+        axis.text.y = element_text(size = 17, colour = "#33363A"),
+        legend.position = "top", legend.text = element_text(size = 16),
+        plot.margin = margin(10, 20, 10, 10))
 
-# 色帶：用平滑曲線連接左右節點
-d <- d[order(match(d$type, types), match(d$category, cats)), ]
-used_l <- setNames(left$ymax, left$key)
-used_r <- setNames(right$ymax, right$key)
-t <- seq(0, 1, length.out = 60)
-s <- t * t * (3 - 2 * t)
-flows <- do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
-  a <- used_l[[d$type[i]]]
-  b <- used_r[[d$category[i]]]
-  used_l[[d$type[i]]]     <<- a - d$n[i]
-  used_r[[d$category[i]]] <<- b - d$n[i]
-  data.frame(id = i, category = d$category[i], x = 0.04 + 0.92 * t,
-             ymax = a + (b - a) * s, ymin = a + (b - a) * s - d$n[i])
-}))
-
-p <- ggplot() +
-  geom_ribbon(data = flows, aes(x, ymin = ymin, ymax = ymax, group = id,
-              fill = category), alpha = 0.72) +
-  geom_rect(data = left, aes(xmin = 0, xmax = 0.04, ymin = ymin, ymax = ymax),
-            fill = "#5B6874") +
-  geom_rect(data = right, aes(xmin = 0.96, xmax = 1, ymin = ymin, ymax = ymax,
-            fill = key)) +
-  geom_text(data = left, aes(-0.02, (ymin + ymax) / 2,
-            label = paste0(key, "  ", n)), hjust = 1, family = font,
-            size = 4.6, colour = "#45484D") +
-  geom_text(data = right, aes(1.02, (ymin + ymax) / 2,
-            label = paste0(key, "  ", n)), hjust = 0, family = font,
-            size = 4.6, colour = "#45484D") +
-  annotate("text", x = c(0.02, 0.98), y = max(left$ymax, right$ymax) + total * 0.09,
-           label = c("項目類型", "生活分類"), family = font, size = 5,
-           fontface = "bold", colour = "#5B6874") +
-  scale_fill_manual(values = cols) +
-  scale_x_continuous(limits = c(-0.24, 1.2)) +
-  theme_void(base_family = font) +
-  theme(legend.position = "none")
-
-ggsave(file.path(out, "flow.png"), p, width = 9, height = 5.2, dpi = 180,
+ggsave(file.path(out, "flow.png"), p, width = 9,
+       height = 1.4 + 0.55 * length(totals), dpi = 300,
        device = grDevices::png, type = "cairo", bg = "white")
-
