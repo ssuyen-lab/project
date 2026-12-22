@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -10,6 +11,15 @@ import streamlit as st
 
 R_SCRIPT = Path(__file__).parent / "category_flow.R"
 TYPES = ("固定行程", "彈性任務", "生活活動")
+
+
+def enlarge(svg, width=1600):
+    """把 SVG 的原始尺寸放大（向量圖不會糊），確保能填滿版面。"""
+    def resize(m):
+        w, h = float(m.group(1)), float(m.group(2))
+        return f'width="{width}" height="{round(width * h / w)}"'.encode()
+    return re.sub(rb'width="([\d.]+)(?:pt)?" height="([\d.]+)(?:pt)?"',
+                  resize, svg, count=1)
 
 
 @st.cache_data(show_spinner="繪圖中...", max_entries=20)
@@ -24,7 +34,7 @@ def draw_flow(flows):
             env={**os.environ, "LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"})
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr[-1500:] or "R 執行失敗")
-        return (Path(tmp) / "flow.svg").read_bytes()
+        return enlarge((Path(tmp) / "flow.svg").read_bytes())
 
 
 def summary(flows):
@@ -53,7 +63,7 @@ def render(rows):
         # 直接嵌入 SVG，避免 st.image 縮圖造成模糊
         st.markdown(
             f"<img src='data:image/svg+xml;base64,{data}' "
-            "style='width:100%; border-radius:12px;' alt='分類項目數量長條圖'>",
+            "style='width:100%; height:auto; object-fit:contain; border-radius:12px;' alt='分類項目數量長條圖'>",
             unsafe_allow_html=True)
     except Exception as e:
         st.error(f"繪圖失敗：{e}")
