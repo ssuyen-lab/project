@@ -14,7 +14,6 @@ import r_charts
 # 更新檔案後強制讀取新版，避免沿用記憶體裡的舊程式
 importlib.reload(r_charts)
 
-ICONS = {"工作": "💼", "平衡": "⚖️", "自由": "🌿"}
 COLORS = {"工作": "#957352", "學習": "#647A92", "生活": "#BCCBD1",
           "健康": "#C3CDB6", "家務": "#D8CBBB", "休閒": "#A8767E",
           "興趣": "#627F6F", "交通": "#DDBFBA"}
@@ -147,7 +146,7 @@ def render(d, tasks, fixed, days, startdate, max_time, sig_data, persist):
 
     for n, (col, mode) in enumerate(zip(st.columns(3), MODES), 1):
         with col, st.container(border=True):
-            st.markdown(f"#### {ICONS[mode]} {mode}模式")
+            st.markdown(f"#### {mode}模式")
             if mode not in ok:
                 st.warning(f"沒有可行排程（{results[mode]['status']}）")
                 continue
