@@ -14,23 +14,16 @@ if (length(extra))
 
 types  <- c("固定行程", "彈性任務", "生活活動")
 totals <- sort(tapply(d$n, d$category, sum))       # 最多的排最上面
-parts  <- sapply(names(totals), function(k) {
-  x <- d[d$category == k, ]
-  x <- x[order(match(x$type, types)), ]
-  paste(paste(x$type, x$n), collapse = "、")
-})
 sums <- data.frame(category = factor(names(totals), levels = names(totals)),
-                   n = as.numeric(totals), parts = parts)
+                   n = as.numeric(totals))
 top <- max(sums$n)
 
 p <- ggplot(sums, aes(n, category)) +
   geom_col(aes(fill = category), width = 0.68) +
   geom_text(aes(label = paste0(n, " 項")), hjust = -0.2,
             family = font, size = 5.6, fontface = "bold", colour = "#33363A") +
-  geom_text(aes(x = n + top * 0.16, label = paste0("（", parts, "）")), hjust = 0,
-            family = font, size = 4.4, colour = "#6B6F75") +
   scale_fill_manual(values = cols) +
-  scale_x_continuous(limits = c(0, top * 1.75), expand = c(0, 0)) +
+  scale_x_continuous(limits = c(0, top * 1.18), expand = c(0, 0)) +
   labs(x = NULL, y = NULL) +
   theme_minimal(base_family = font, base_size = 16) +
   theme(panel.grid = element_blank(), axis.text.x = element_blank(),
