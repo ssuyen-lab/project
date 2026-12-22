@@ -3180,7 +3180,7 @@ with tabs[5]:
                 target = MODES[mode_name]
 
                 st.markdown(
-                    f"### {mode_icons[mode_name]} "
+                    f"### "
                     f"{mode_name}模式"
                 )
 
@@ -3224,7 +3224,7 @@ with tabs[5]:
             ),
 
             format_func=lambda m: (
-                f"{mode_icons[m]} {m}模式"
+                f"{m}模式"
                 f"｜{MODES[m]}：{100-MODES[m]}"
             )
 
