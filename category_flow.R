@@ -14,7 +14,12 @@ if (length(extra))
 
 types  <- intersect(c("固定行程", "彈性任務", "生活活動"), d$type)
 totals <- tapply(d$n, d$category, sum)
-cats   <- names(totals)[order(-totals)]             # 由多到少
+# 依主要來源類型分組（組內由多到少），減少色帶交叉
+main <- sapply(names(totals), function(k) {
+  v <- sapply(types, function(y) sum(d$n[d$category == k & d$type == y]))
+  which.max(v)
+})
+cats <- names(totals)[order(main, -totals)]
 total  <- sum(d$n)
 gap    <- total * 0.04
 
@@ -56,6 +61,9 @@ p <- ggplot() +
   geom_text(data = right, aes(1.02, (ymin + ymax) / 2,
             label = paste0(key, "  ", n)), hjust = 0, family = font,
             size = 4.6, colour = "#45484D") +
+  annotate("text", x = c(0.02, 0.98), y = max(left$ymax, right$ymax) + total * 0.09,
+           label = c("項目類型", "生活分類"), family = font, size = 5,
+           fontface = "bold", colour = "#5B6874") +
   scale_fill_manual(values = cols) +
   scale_x_continuous(limits = c(-0.24, 1.2)) +
   theme_void(base_family = font) +
