@@ -17,12 +17,12 @@ importlib.reload(r_charts)
 ICONS = {"工作": "💼", "平衡": "⚖️", "自由": "🌿"}
 COLORS = {"工作": "#D1A15C", "學習": "#4472C4", "生活": "#68B5D2",
           "健康": "#55A868", "家務": "#A68B70", "休閒": "#8064A2",
-          "興趣": "#299B80", "固定行程": "#939AA7"}
+          "興趣": "#299B80", "交通": "#E69A9A"}
 
 
-def hhmm(slot):
+def hhmm(slot, is_end=False):
     s = slot % 96
-    if s == 0 and slot > 0:
+    if s == 0 and slot > 0 and is_end:
         return "24:00"
     return f"{s // 4:02d}:{s % 4 * 15:02d}"
 
@@ -53,10 +53,8 @@ def stats(result, tasks):
 
 
 def timetable(rows, fixed):
-    out = [dict(r) for r in rows]
-    out += [{"name": f.get("name", "固定行程"), "category": "固定行程",
-             "start": f["start"], "end": f["end"]} for f in fixed]
-    return sorted(out, key=lambda r: r["start"])
+    # solve() 回傳的 rows 已包含固定行程與交通時間，不需再加 fixed
+    return sorted(rows, key=lambda r: r["start"])
 
 
 @st.cache_data(show_spinner="R 繪圖中...", max_entries=50)
@@ -173,14 +171,14 @@ def render(d, tasks, fixed, days, startdate, max_time, sig_data, persist):
                 when = startdate + timedelta(days=r["start"] // 96)
                 st.markdown(
                     f"<span style='color:{COLORS[r['category']]}'>■</span> "
-                    f"{when:%m/%d} {hhmm(r['start'])}–{hhmm(r['end'])} {r['name']}",
+                    f"{when:%m/%d} {hhmm(r['start'])}–{hhmm(r['end'], True)} {r['name']}",
                     unsafe_allow_html=True)
             if not focus:
                 st.caption("沒有排入這四類任務")
             st.markdown("**當天完整行程**")
             for r in items:
                 if day * 96 <= r["start"] < (day + 1) * 96:
-                    st.markdown(f"`{hhmm(r['start'])}–{hhmm(r['end'])}` "
+                    st.markdown(f"`{hhmm(r['start'])}–{hhmm(r['end'], True)}` "
                                 f"{r['name']}")
 
     st.markdown("　".join(
