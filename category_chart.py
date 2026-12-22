@@ -26,6 +26,19 @@ def draw_flow(flows):
         return (Path(tmp) / "flow.png").read_bytes()
 
 
+def summary(flows):
+    """一句話說明目前最多的分類。"""
+    totals = {}
+    for f in flows:
+        totals[f["category"]] = totals.get(f["category"], 0) + f["n"]
+    total = sum(totals.values())
+    top = max(totals, key=totals.get)
+    main = max((f for f in flows if f["category"] == top), key=lambda f: f["n"])
+    return (f"目前共 **{total} 個項目**，以**{top}**最多"
+            f"（{totals[top]} 項，{totals[top] / total:.0%}），"
+            f"其中 {main['n']} 項是{main['type']}。")
+
+
 def render(rows):
     """rows：原本分類表格的資料。"""
     flows = [{"type": t, "category": r["分類名稱"], "n": r[t]}
@@ -33,12 +46,13 @@ def render(rows):
     if not flows:
         st.info("目前沒有任何行程或任務可以繪圖。")
         return
+    st.markdown(summary(flows))
     try:
         st.image(draw_flow(flows), width="stretch")
     except Exception as e:
         st.error(f"繪圖失敗：{e}")
         return
-    st.caption("色帶越粗代表項目越多。")
+    st.caption("由左往右看：每條色帶代表一群項目，從左邊的類型連到所屬分類，越粗數量越多。")
     empty = [r["分類名稱"] for r in rows if not any(r[t] for t in TYPES)]
     if empty:
         st.caption(f"目前沒有項目的分類：{'、'.join(empty)}")
