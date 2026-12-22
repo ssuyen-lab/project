@@ -5,9 +5,9 @@ library(ggplot2)
 inp  <- fromJSON(args[1])
 out  <- args[2]
 font <- "Noto Sans CJK TC"
-cols <- c("工作"="#D1A15C", "學習"="#4472C4", "生活"="#68B5D2", "健康"="#55A868",
-          "家務"="#A68B70", "休閒"="#8064A2", "興趣"="#299B80", "交通"="#E69A9A")
-mode_cols <- c("工作"="#4472C4", "平衡"="#D1A15C", "自由"="#299B80")
+cols <- c("工作"="#957352", "學習"="#647A92", "生活"="#BCCBD1", "健康"="#C3CDB6",
+          "家務"="#D8CBBB", "休閒"="#A8767E", "興趣"="#627F6F", "交通"="#DDBFBA")
+mode_cols <- c("工作"="#647A92", "平衡"="#A8767E", "自由"="#627F6F")
 
 save_png <- function(p, name, w, h)
   ggsave(file.path(out, name), p, width = w, height = h, dpi = 160,
@@ -17,7 +17,7 @@ save_png <- function(p, name, w, h)
 for (mode in inp$modes) {
   d <- inp$clock[inp$clock$mode == mode, ]
   p <- ggplot() +
-    annotate("rect", xmin = 0, xmax = 24, ymin = 1, ymax = 2, fill = "#EDF0F4")
+    annotate("rect", xmin = 0, xmax = 24, ymin = 1, ymax = 2, fill = "#F4F2EE")
   if (length(d) && nrow(d) > 0)
     p <- p + geom_rect(data = d, aes(xmin = start, xmax = end, ymin = 1,
                        ymax = 2, fill = category), colour = "white")
@@ -30,7 +30,7 @@ for (mode in inp$modes) {
     scale_y_continuous(limits = c(0, 2)) +
     scale_fill_manual(values = cols) +
     theme_void(base_family = font) +
-    theme(axis.text.x = element_text(size = 11, colour = "#34465A"),
+    theme(axis.text.x = element_text(size = 11, colour = "#45484D"),
           legend.position = "none")
   save_png(p, paste0("clock_", match(mode, inp$modes), ".png"), 4, 4)
 }
