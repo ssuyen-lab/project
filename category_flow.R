@@ -37,6 +37,7 @@ p <- ggplot(sums, aes(n, category)) +
         axis.text.y = element_text(size = 13, colour = "#33363A"),
         legend.position = "none", plot.margin = margin(10, 20, 10, 10))
 
-ggsave(file.path(out, "flow.png"), p, width = 9,
-       height = 0.8 + 0.55 * length(totals), dpi = 300,
-       device = grDevices::png, type = "cairo", bg = "white")
+# 向量圖：放大或高解析度螢幕都不會糊
+ggsave(file.path(out, "flow.svg"), p, width = 9,
+       height = 0.8 + 0.55 * length(totals),
+       device = grDevices::svg, bg = "white")
