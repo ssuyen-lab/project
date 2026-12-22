@@ -8,6 +8,7 @@ from storage import register,login,load,save
 from services import ai_tasks
 import mode_compare
 import gantt_chart
+import category_chart
 
 st.set_page_config(
     page_title="智排｜FlexiPlan",
@@ -1559,11 +1560,14 @@ with tabs[2]:
 
     st.subheader("目前分類")
 
-    st.dataframe(
-        pd.DataFrame(category_rows),
-        hide_index=True,
-        width="stretch"
-    )
+    category_chart.render(category_rows)
+
+    with st.expander("查看詳細數字"):
+        st.dataframe(
+            pd.DataFrame(category_rows),
+            hide_index=True,
+            width="stretch"
+        )
 
     # ==========================================
     # 3. 新增自訂分類
