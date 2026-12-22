@@ -6,7 +6,7 @@ from datetime import datetime,timedelta,time
 from engine import *
 from storage import register,login,load,save
 from services import ai_tasks, route_minutes
-from r_charts import draw_mode_charts
+import mode_compare
 
 st.set_page_config(
     page_title="LifeOpt",
@@ -3969,6 +3969,8 @@ with tabs[5]:
 
 with tabs[6]:
 
+    mode_compare_area = st.container()
+
     st.subheader("排程模式管理")
 
     st.caption(
@@ -6078,100 +6080,15 @@ with tabs[7]:
             width="stretch"
 
         )
-    # ==========================================
-    # 24. R 三模式比較圖
-    # ==========================================
 
-    st.divider()
-
-    st.subheader("三種模式比較圖（R / ggplot2）")
-
-    st.caption(
-        "依目前的任務與固定行程，分別以工作、平衡、自由"
-        "三種模式各求解一次，再由 R 繪製比較圖。"
-        "需要的時間約為求解時間的三倍。"
-    )
-
-    if st.button("產生三模式 R 圖表", key="r_mode_charts"):
-
-        rows = []
-
-        try:
-
-            with st.spinner("正在求解三種模式並由 R 繪圖..."):
-
-                for mode_name in MODES:
-
-                    res = solve(
-                        tasks=tasks,
-                        fixed=fixed,
-                        prefs=d,
-                        days=days,
-                        mode=mode_name,
-                        max_time=min(max_time, 10)
-                    )
-
-                    mode_diag = res.get("diagnostics") or {}
-
-                    if (
-                        res["status"] in ("OPTIMAL", "FEASIBLE")
-                        and mode_diag
-                    ):
-
-                        mode_details = mode_diag.get(
-                            "task_details", []
-                        )
-
-                        rows.append({
-                            "mode": mode_name,
-                            "work_minutes": mode_diag["work_minutes"],
-                            "leisure_minutes": mode_diag["leisure_minutes"],
-                            "actual_ratio": mode_diag["actual_ratio"],
-                            "target_ratio": mode_diag["target_ratio"]
-                        })
-
-                    else:
-
-                        st.warning(
-                            f"{mode_name}模式沒有可行排程"
-                            f"（{res['status']}），不會出現在圖中。"
-                        )
-
-                if rows:
-
-                    st.session_state.r_mode_images = (
-                        draw_mode_charts(rows)
-                    )
-
-                else:
-
-                    st.session_state.pop("r_mode_images", None)
-
-                    st.error("三種模式都沒有可行排程。")
-
-        except FileNotFoundError:
-
-            st.error(
-                "找不到 R。請確認 packages.txt 已加入，"
-                "並等網站重新部署完成。"
-            )
-
-        except Exception as e:
-
-            st.error(f"R 圖表產生失敗：{e}")
-
-    r_images = st.session_state.get("r_mode_images")
-
-    if r_images:
-
-        st.image(r_images[0])
-
-        st.image(r_images[1])
-
-        st.caption(
-            "圖表為按下按鈕當下的結果。"
-            "修改任務或設定後，請重新按一次。"
+    # 顯示在「7 模式」頁最上方
+    with mode_compare_area:
+        mode_compare.render(
+            d, tasks, fixed, days, startdate,
+            max_time, signature_data, persist
         )
+
+
 with tabs[8]:
 
     st.subheader("智慧排程結果")
